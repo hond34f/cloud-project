@@ -1,11 +1,15 @@
+import os
 from flask import Flask, request, redirect, render_template_string
 import psycopg2
 
 app = Flask(__name__)
 
 def db():
-    return psycopg2.connect(dbname="noticeboard", user="nb_user",
-                            password="nb_pass", host="localhost")
+    return psycopg2.connect(
+        dbname=os.environ.get("DB_NAME", "noticeboard"),
+        user=os.environ.get("DB_USER", "nb_user"),
+        password=os.environ.get("DB_PASSWORD", "nb_pass"),
+        host=os.environ.get("DB_HOST", "localhost"))
 
 PAGE = """
 <h1>Course Notice Board</h1>

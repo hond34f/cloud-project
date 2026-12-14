@@ -45,3 +45,21 @@ Open http://localhost/ , add a notice, reboot the VM, and check it is still ther
 ## Troubleshooting
 - 500 error: run `pg_lsclusters`; the cluster must be `online`.
 - 502 error: run `sudo systemctl status noticeboard`.
+
+# Stage 2 (Containers with Docker)
+
+Same app in two containers on one network, data kept in a Volume.
+
+    docker build -t noticeboard-app .
+    docker network create nb-net
+    docker volume create nb-data
+    docker run -d --name nb-db --network nb-net \
+      -e POSTGRES_USER=nb_user -e POSTGRES_PASSWORD=nb_pass -e POSTGRES_DB=noticeboard \
+      -v nb-data:/var/lib/postgresql postgres:18
+    docker exec -i nb-db psql -U nb_user -d noticeboard -c "CREATE TABLE IF NOT EXISTS notices (id SERIAL PRIMARY KEY, title TEXT NOT NULL, content TEXT NOT NULL, created_at TIMESTAMP DEFAULT now());"
+    docker run -d --name nb-app --network nb-net -p 8080:8000 \
+      -e DB_HOST=nb-db -e DB_USER=nb_user -e DB_PASSWORD=nb_pass -e DB_NAME=noticeboard \
+      noticeboard-app
+
+Open http://localhost:8080. Volume test: `docker rm -f nb-db`, run the nb-db command again
+with the same Volume (do not recreate the table) and the notices are still there.
